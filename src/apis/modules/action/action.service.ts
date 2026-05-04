@@ -22,14 +22,38 @@ export class ActionService {
     });
   }
 
-  async findAll(page: number, limit: number) {
+  async findAll(page: number, limit: number, query?: string) {
     const safePage = Number(page) || 1;
     const safeLimit = Number(limit) || 10;
 
+    const where = query ? {
+      title: {
+        contains: query,
+        mode: 'insensitive' as const
+      }
+    } : {};
+
     return this.prisma.action.findMany({
+      where,
       skip: (safePage - 1) * safeLimit,
       take: safeLimit,
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  async search(query: string, page = 1, limit = 10) {
+    return this.findAll(page, limit, query);
+  }
+
+  async getStats() {
+    const [total, count] = await Promise.all([
+      this.prisma.action.count(),
+      this.prisma.action.groupBy({
+        by: ['createdAt'],
+        _count: { id: true },
+        orderBy: { createdAt: 'desc' }
+      })
+    ]);
+    return { total, daily: count.slice(0, 7) };
   }
 }

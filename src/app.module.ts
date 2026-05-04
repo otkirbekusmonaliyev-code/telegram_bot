@@ -7,7 +7,9 @@ import { BotUpdate } from './apis/bot/bot.update';
 import { BotService } from './apis/bot/bot.service';
 import { UserService } from './apis/modules/user/user.service';
 import { ActionService } from './apis/modules/action/action.service';
+import { LogService } from './apis/modules/log/log.service';
 import { PrismaService } from './apis/prisma/prisma.service';
+import { roleMiddleware } from './apis/middleware/role.middleware';
 
 @Module({
   imports: [
@@ -15,9 +17,16 @@ import { PrismaService } from './apis/prisma/prisma.service';
       isGlobal: true,
     }),
 
-    TelegrafModule.forRoot({
-      token: process.env.BOT_TOKEN!,
-      middlewares: [session()],
+    TelegrafModule.forRootAsync({
+      imports: [],
+      useFactory: async (userService: UserService) => ({
+        token: process.env.BOT_TOKEN!,
+        middlewares: [
+          session(),
+          roleMiddleware(userService)
+        ],
+      }),
+      inject: [UserService],
     }),
   ],
   providers: [
@@ -26,6 +35,7 @@ import { PrismaService } from './apis/prisma/prisma.service';
     UserService,
     ActionService,
     PrismaService,
+    LogService,
   ],
 })
 export class AppModule {}
